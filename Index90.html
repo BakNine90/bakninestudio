@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAKNINE — Melody Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0a0a;--surface:#111;--surface2:#1a1a1a;--border:#2a2a2a;
+    --accent:#ff3c00;--accent2:#c8ff00;--text:#f0ece4;--muted:#666;
+    --fd:'Bebas Neue',sans-serif;--fm:'Space Mono',monospace;--fb:'Barlow Condensed',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#2a2a2a #0a0a0a;}
+  body{background:var(--bg);color:var(--text);font-family:var(--fb);min-height:100vh;}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:0.35;}
+  body::after{content:'';position:fixed;inset:0;background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,0.018) 40px),repeating-linear-gradient(90deg,transparent,transparent 39px,rgba(255,255,255,0.018) 40px);pointer-events:none;z-index:0;}
+
+  .app{max-width:480px;margin:0 auto;min-height:100vh;position:relative;z-index:1;padding-bottom:60px;}
+
+  header{padding:24px 24px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);}
+  .logo{font-family:var(--fd);font-size:32px;letter-spacing:3px;}
+  .logo span{color:var(--accent);}
+  .logo-sub{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;margin-top:2px;}
+  .header-badge{background:var(--accent2);color:#000;font-family:var(--fm);font-size:9px;font-weight:700;letter-spacing:2px;padding:4px 10px;}
+
+  /* TOKEN */
+  .token-banner{margin:20px 24px;background:var(--surface);border:1px solid var(--border);padding:16px;display:flex;gap:12px;align-items:flex-start;}
+  .token-banner.hidden{display:none;}
+  .token-icon{font-size:24px;flex-shrink:0;}
+  .token-text{flex:1;}
+  .token-title{font-family:var(--fm);font-size:11px;color:var(--accent2);letter-spacing:1px;margin-bottom:6px;}
+  .token-desc{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px;}
+  .token-desc a{color:var(--accent2);text-decoration:none;}
+  .token-input-row{display:flex;gap:8px;}
+  .token-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);font-family:var(--fm);font-size:11px;padding:8px 12px;outline:none;transition:border-color 0.15s;}
+  .token-input:focus{border-color:var(--accent2);}
+  .token-btn{background:var(--accent2);color:#000;font-family:var(--fm);font-size:10px;font-weight:700;letter-spacing:1px;padding:8px 14px;border:none;cursor:pointer;white-space:nowrap;}
+  .token-btn:hover{opacity:0.85;}
+
+  /* SECTIONS */
+  .section{padding:20px 24px 0;}
+  .sec-label{font-family:var(--fm);font-size:10px;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+  .sec-label::after{content:'';flex:1;height:1px;background:var(--border);}
+
+  /* PILLS */
+  .pills{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{background:transparent;border:1px solid var(--border);color:var(--muted);font-family:var(--fm);font-size:10px;letter-spacing:1px;padding:8px 14px;cursor:pointer;text-transform:uppercase;transition:all 0.15s;}
+  .pill:hover{border-color:var(--accent2);color:var(--accent2);}
+  .pill.sel{border-color:var(--accent2);color:#000;background:var(--accent2);}
+
+  /* BPM */
+  .bpm-row{display:flex;align-items:center;gap:16px;}
+  .bpm-num{font-family:var(--fd);font-size:56px;color:var(--accent2);line-height:1;min-width:80px;}
+  .bpm-unit{font-family:var(--fm);font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:4px;}
+  .bpm-slider{flex:1;-webkit-appearance:none;appearance:none;height:3px;background:var(--border);outline:none;border-radius:2px;cursor:pointer;}
+  .bpm-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:var(--accent2);cursor:pointer;clip-path:polygon(50% 0%,100% 50%,50% 100%,0% 50%);}
+
+  /* BARS */
+  .bars-row{display:flex;gap:8px;}
+  .bar-opt{flex:1;text-align:center;border:1px solid var(--border);padding:10px 0;font-family:var(--fd);font-size:22px;color:var(--muted);cursor:pointer;transition:all 0.15s;}
+  .bar-opt span{display:block;font-family:var(--fm);font-size:8px;letter-spacing:1px;margin-top:2px;}
+  .bar-opt:hover{border-color:var(--accent2);color:var(--accent2);}
+  .bar-opt.sel{border-color:var(--accent2);color:#000;background:var(--accent2);}
+
+  /* PROMPT */
+  .prompt-area{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:var(--fm);font-size:11px;line-height:1.7;padding:14px;resize:none;outline:none;transition:border-color 0.15s;}
+  .prompt-area:focus{border-color:var(--accent2);}
+  .prompt-hint{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:1px;margin-top:6px;}
+
+  /* GENERATE BTN */
+  .gen-btn-wrap{padding:24px 24px 0;}
+  .gen-btn{width:100%;background:var(--accent);color:#000;font-family:var(--fd);font-size:28px;letter-spacing:4px;padding:18px;border:none;cursor:pointer;transition:all 0.2s;clip-path:polygon(12px 0%,100% 0%,calc(100% - 12px) 100%,0% 100%);}
+  .gen-btn:hover{background:#ff5520;transform:translateY(-1px);}
+  .gen-btn:active{transform:translateY(1px);}
+  .gen-btn:disabled{background:#333;color:#555;cursor:not-allowed;transform:none;}
+  .gen-btn .btn-sub{font-family:var(--fm);font-size:9px;letter-spacing:2px;display:block;margin-top:2px;color:rgba(0,0,0,0.6);}
+
+  /* LOADING */
+  .loading-wrap{padding:24px;display:none;}
+  .loading-wrap.show{display:block;}
+  .loading-bar-outer{height:3px;background:var(--border);overflow:hidden;margin-bottom:12px;}
+  .loading-bar-inner{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));animation:loadAnim 3s ease-in-out infinite;}
+  @keyframes loadAnim{0%{width:0%}50%{width:70%}100%{width:90%}}
+  .loading-text{font-family:var(--fm);font-size:10px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+  .loading-dots::after{content:'.';animation:dots 1.5s steps(3,end) infinite;}
+  @keyframes dots{0%{content:'.'}33%{content:'..'}66%{content:'...'}100%{content:'.'}}
+
+  /* ERROR */
+  .error-box{background:rgba(255,60,0,0.08);border:1px solid rgba(255,60,0,0.3);padding:14px;margin:16px 24px 0;display:none;}
+  .error-box.show{display:block;}
+  .error-text{font-family:var(--fm);font-size:11px;color:var(--accent);letter-spacing:1px;line-height:1.6;}
+
+  /* RESULT */
+  .result-wrap{padding:24px;display:none;}
+  .result-wrap.show{display:block;animation:fadeIn 0.4s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  .result-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+  .result-title{font-family:var(--fd);font-size:24px;letter-spacing:2px;color:var(--accent2);}
+  .result-tag{background:var(--surface2);border:1px solid var(--border);font-family:var(--fm);font-size:9px;color:var(--muted);padding:4px 10px;letter-spacing:1px;}
+
+  /* WAVEFORM */
+  .waveform{height:64px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;gap:2px;padding:8px 12px;margin-bottom:14px;overflow:hidden;}
+  .wv{flex:1;background:var(--accent);border-radius:1px;opacity:0.7;animation:wvAnim 1.2s ease-in-out infinite;}
+  .wv:nth-child(even){background:var(--accent2);}
+  @keyframes wvAnim{0%,100%{opacity:0.4}50%{opacity:1}}
+
+  /* PLAYER */
+  .player-box{background:var(--surface);border:1px solid var(--border);padding:16px;margin-bottom:14px;}
+  .player-info-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+  .player-name{font-family:var(--fd);font-size:20px;letter-spacing:2px;}
+  .player-meta{font-family:var(--fm);font-size:10px;color:var(--muted);letter-spacing:1px;}
+  audio{width:100%;}
+
+  /* DOWNLOAD */
+  .dl-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .dl-btn{background:var(--surface2);border:1px solid var(--border);padding:14px;cursor:pointer;transition:all 0.15s;text-align:center;text-decoration:none;display:block;}
+  .dl-btn:hover{border-color:var(--accent2);}
+  .dl-icon{font-size:22px;margin-bottom:6px;display:block;}
+  .dl-label{font-family:var(--fd);font-size:16px;letter-spacing:2px;color:var(--text);display:block;}
+  .dl-sub{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:1px;display:block;margin-top:2px;}
+  .dl-btn.midi{border-color:rgba(200,255,0,0.3);}
+  .dl-btn.midi:hover{border-color:var(--accent2);background:rgba(200,255,0,0.05);}
+
+  /* HISTORY */
+  .history-wrap{padding:0 24px 24px;display:none;}
+  .history-wrap.show{display:block;}
+  .hist-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.04);}
+  .hist-num{font-family:var(--fd);font-size:20px;color:var(--border);min-width:28px;}
+  .hist-info{flex:1;}
+  .hist-name{font-family:var(--fb);font-size:14px;font-weight:700;}
+  .hist-meta{font-family:var(--fm);font-size:9px;color:var(--muted);letter-spacing:1px;margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div>
+      <div class="logo">BAK<span>NINE</span></div>
+      <div class="logo-sub">Melody Generator</div>
+    </div>
+    <div class="header-badge">AI POWERED</div>
+  </header>
+
+  <!-- TOKEN -->
+  <div class="token-banner" id="tokenBanner">
+    <div class="token-icon">🔑</div>
+    <div class="token-text">
+      <div class="token-title">CONFIGURE SEU TOKEN</div>
+      <div class="token-desc">Cole seu token gratuito do Hugging Face. Crie em <a href="https://huggingface.co/settings/tokens" target="_blank">huggingface.co/settings/tokens</a> → New Token → Read</div>
+      <div class="token-input-row">
+        <input class="token-input" id="tokenInput" type="password" placeholder="hf_xxxxxxxxxxxxxxxxxxxx">
+        <button class="token-btn" onclick="saveToken()">SALVAR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOOD -->
+  <div class="section">
+    <div class="sec-label">Mood</div>
+    <div class="pills">
+      <div class="pill sel" data-group="mood" onclick="selPill(this)">DARK</div>
+      <div class="pill" data-group="mood" onclick="selPill(this)">MELANCÓLICO</div>
+      <div class="pill" data-group="mood" onclick="selPill(this)">ÉPICO</div>
+      <div class="pill" data-group="mood" onclick="selPill(this)">ROMÂNTICO</div>
+      <div class="pill" data-group="mood" onclick="selPill(this)">AGRESSIVO</div>
+      <div class="pill" data-group="mood" onclick="selPill(this)">DREAMY</div>
+    </div>
+  </div>
+
+  <!-- INSTRUMENTO -->
+  <div class="section">
+    <div class="sec-label">Instrumento</div>
+    <div class="pills">
+      <div class="pill sel" data-group="inst" onclick="selPill(this)">PIANO</div>
+      <div class="pill" data-group="inst" onclick="selPill(this)">SYNTH</div>
+      <div class="pill" data-group="inst" onclick="selPill(this)">STRINGS</div>
+      <div class="pill" data-group="inst" onclick="selPill(this)">GUITAR</div>
+      <div class="pill" data-group="inst" onclick="selPill(this)">FLUTE</div>
+      <div class="pill" data-group="inst" onclick="selPill(this)">BELLS</div>
+    </div>
+  </div>
+
+  <!-- TOM -->
+  <div class="section">
+    <div class="sec-label">Tom / Escala</div>
+    <div class="pills">
+      <div class="pill sel" data-group="key" onclick="selPill(this)">Cm</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">Am</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">Gm</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">Fm</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">Dm</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">Em</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">Bbm</div>
+      <div class="pill" data-group="key" onclick="selPill(this)">C Maj</div>
+    </div>
+  </div>
+
+  <!-- GÊNERO -->
+  <div class="section">
+    <div class="sec-label">Gênero</div>
+    <div class="pills">
+      <div class="pill sel" data-group="genre" onclick="selPill(this)">TRAP</div>
+      <div class="pill" data-group="genre" onclick="selPill(this)">R&B</div>
+      <div class="pill" data-group="genre" onclick="selPill(this)">HIP-HOP</div>
+      <div class="pill" data-group="genre" onclick="selPill(this)">DRILL</div>
+      <div class="pill" data-group="genre" onclick="selPill(this)">LO-FI</div>
+      <div class="pill" data-group="genre" onclick="selPill(this)">AFROBEAT</div>
+    </div>
+  </div>
+
+  <!-- BPM -->
+  <div class="section">
+    <div class="sec-label">BPM</div>
+    <div class="bpm-row">
+      <div>
+        <div class="bpm-num" id="bpmNum">140</div>
+        <div class="bpm-unit">BPM</div>
+      </div>
+      <input class="bpm-slider" type="range" min="60" max="200" value="140" id="bpmSlider"
+        oninput="document.getElementById('bpmNum').textContent=this.value">
+    </div>
+  </div>
+
+  <!-- DURAÇÃO -->
+  <div class="section">
+    <div class="sec-label">Duração</div>
+    <div class="bars-row">
+      <div class="bar-opt sel" onclick="selBar(this)">2<span>BARS</span></div>
+      <div class="bar-opt" onclick="selBar(this)">4<span>BARS</span></div>
+      <div class="bar-opt" onclick="selBar(this)">8<span>BARS</span></div>
+      <div class="bar-opt" onclick="selBar(this)">16<span>BARS</span></div>
+    </div>
+  </div>
+
+  <!-- PROMPT -->
+  <div class="section">
+    <div class="sec-label">Descreva (opcional)</div>
+    <textarea class="prompt-area" id="extraPrompt" rows="3"
+      placeholder="Ex: melodia triste com notas longas, inspirada em drill UK..."></textarea>
+    <div class="prompt-hint">// QUANTO MAIS DETALHE, MELHOR O RESULTADO</div>
+  </div>
+
+  <!-- BOTÃO -->
+  <div class="gen-btn-wrap">
+    <button class="gen-btn" id="genBtn" onclick="generate()">
+      GERAR MELODIA
+      <span class="btn-sub">VIA HUGGING FACE · MUSICGEN</span>
+    </button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-wrap" id="loadingWrap">
+    <div class="loading-bar-outer"><div class="loading-bar-inner"></div></div>
+    <div class="loading-text">⚡ GERANDO SUA MELODIA <span class="loading-dots"></span></div>
+    <div class="loading-text" style="margin-top:6px;font-size:9px;color:#444;">ISSO PODE LEVAR ATÉ 40 SEGUNDOS</div>
+  </div>
+
+  <!-- ERRO -->
+  <div class="error-box" id="errorBox">
+    <div class="error-text" id="errorText"></div>
+  </div>
+
+  <!-- RESULTADO -->
+  <div class="result-wrap" id="resultWrap">
+    <div class="result-header">
+      <div class="result-title">✦ MELODIA GERADA</div>
+      <div class="result-tag" id="resultTag">TRAP · 140BPM · Cm</div>
+    </div>
+    <div class="waveform" id="waveform"></div>
+    <div class="player-box">
+      <div class="player-info-row">
+        <div class="player-name" id="playerName">MELODY_001</div>
+        <div class="player-meta" id="playerMeta">PIANO · Cm · 140BPM</div>
+      </div>
+      <audio id="audioPlayer" controls></audio>
+    </div>
+    <div class="dl-grid">
+      <a class="dl-btn" id="dlAudio" download="melody.wav">
+        <span class="dl-icon">🎵</span>
+        <span class="dl-label">ÁUDIO</span>
+        <span class="dl-sub">WAV · STEREO</span>
+      </a>
+      <a class="dl-btn midi" id="dlMidi" download="melody.mid">
+        <span class="dl-icon">🎹</span>
+        <span class="dl-label">MIDI</span>
+        <span class="dl-sub">STEMS READY</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="history-wrap" id="historyWrap">
+    <div class="section" style="padding:20px 0 0;">
+      <div class="sec-label">Histórico</div>
+    </div>
+    <div id="historyList"></div>
+  </div>
+
+</div>
+<script>
+  let hfToken = localStorage.getItem('hf_token') || '';
+  let genCount = parseInt(localStorage.getItem('gen_count') || '0');
+  let history = JSON.parse(localStorage.getItem('gen_history') || '[]');
+
+  window.onload = () => {
+    if (hfToken) document.getElementById('tokenBanner').classList.add('hidden');
+    renderHistory();
+    buildWaveform();
+  };
+
+  function buildWaveform() {
+    const wf = document.getElementById('waveform');
+    wf.innerHTML = '';
+    for (let i = 0; i < 48; i++) {
+      const b = document.createElement('div');
+      b.className = 'wv';
+      const h = 20 + Math.random() * 80;
+      b.style.cssText = `height:${h}%;animation-delay:${(i*0.04).toFixed(2)}s;animation-duration:${(0.8+Math.random()*0.8).toFixed(2)}s`;
+      wf.appendChild(b);
+    }
+  }
+
+  function saveToken() {
+    const v = document.getElementById('tokenInput').value.trim();
+    if (!v.startsWith('hf_')) { alert('Token inválido. Deve começar com hf_'); return; }
+    hfToken = v;
+    localStorage.setItem('hf_token', v);
+    document.getElementById('tokenBanner').classList.add('hidden');
+  }
+
+  function selPill(el) {
+    document.querySelectorAll(`.pill[data-group="${el.dataset.group}"]`).forEach(p => p.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  function selBar(el) {
+    document.querySelectorAll('.bar-opt').forEach(b => b.classList.remove('sel'));
+    el.classList.add('sel');
+  }
+
+  function getSelected(group) {
+    const el = document.querySelector(`.pill.sel[data-group="${group}"]`);
+    return el ? el.textContent : '';
+  }
+
+  function getSelectedBar() {
+    const el = document.querySelector('.bar-opt.sel');
+    return el ? el.textContent.replace('BARS','').trim() : '4';
+  }
+
+  function buildPrompt() {
+    const mood  = getSelected('mood').toLowerCase();
+    const inst  = getSelected('inst').toLowerCase();
+    const key   = getSelected('key');
+    const genre = getSelected('genre').toLowerCase();
+    const bpm   = document.getElementById('bpmSlider').value;
+    const bars  = getSelectedBar();
+    const extra = document.getElementById('extraPrompt').value.trim();
+    let p = `${mood} ${genre} melody loop, ${inst}, ${key} key, ${bpm} BPM, ${bars} bars, no drums, no percussion, no bass, only melody`;
+    if (extra) p += `, ${extra}`;
+    return p;
+  }
+
+  async function generate() {
+    if (!hfToken) {
+      document.getElementById('tokenBanner').classList.remove('hidden');
+      document.getElementById('tokenBanner').scrollIntoView({behavior:'smooth'});
+      return;
+    }
+    const btn      = document.getElementById('genBtn');
+    const loading  = document.getElementById('loadingWrap');
+    const resultWrap = document.getElementById('resultWrap');
+    const errorBox = document.getElementById('errorBox');
+
+    btn.disabled = true;
+    loading.classList.add('show');
+    resultWrap.classList.remove('show');
+    errorBox.classList.remove('show');
+
+    const prompt = buildPrompt();
+    const bpm    = document.getElementById('bpmSlider').value;
+    const inst   = getSelected('inst');
+    const key    = getSelected('key');
+    const genre  = getSelected('genre');
+    const bars   = getSelectedBar();
+    const duration = Math.min(Math.round((parseInt(bars)*4*60)/parseInt(bpm)), 30);
+
+    try {
+      const res = await fetch('https://api-inference.huggingface.co/models/facebook/musicgen-small', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${hfToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          inputs: prompt,
+          parameters: { max_new_tokens: 512, duration: duration }
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        if (res.status === 503) throw new Error('Modelo carregando. Aguarde 30s e tente novamente.');
+        if (res.status === 401) throw new Error('Token inválido. Verifique seu token do Hugging Face.');
+        throw new Error(err.error || `Erro ${res.status}`);
+      }
+
+      const blob = await res.blob();
+      const url  = URL.createObjectURL(blob);
+
+      document.getElementById('audioPlayer').src = url;
+      document.getElementById('dlAudio').href    = url;
+
+      const midiUrl = generateBasicMidi(key, bpm, bars);
+      document.getElementById('dlMidi').href = midiUrl;
+
+      genCount++;
+      localStorage.setItem('gen_count', genCount);
+      const name = `MELODY_${String(genCount).padStart(3,'0')}`;
+      document.getElementById('playerName').textContent = name;
+      document.getElementById('playerMeta').textContent = `${inst} · ${key} · ${bpm}BPM`;
+      document.getElementById('resultTag').textContent  = `${genre} · ${bpm}BPM · ${key}`;
+      document.getElementById('dlAudio').download = `${name.toLowerCase()}.wav`;
+      document.getElementById('dlMidi').download  = `${name.toLowerCase()}.mid`;
+
+      buildWaveform();
+      resultWrap.classList.add('show');
+      resultWrap.scrollIntoView({behavior:'smooth'});
+
+      history.unshift({name, meta:`${inst} · ${key} · ${bpm}BPM`});
+      if (history.length > 10) history.pop();
+      localStorage.setItem('gen_history', JSON.stringify(history));
+      renderHistory();
+
+    } catch(e) {
+      document.getElementById('errorText').textContent = `⚠ ${e.message}`;
+      errorBox.classList.add('show');
+      errorBox.scrollIntoView({behavior:'smooth'});
+    } finally {
+      btn.disabled = false;
+      loading.classList.remove('show');
+    }
+  }
+
+  /* MIDI GENERATOR */
+  function generateBasicMidi(key, bpm, bars) {
+    const scales = {
+      'Cm':[60,62,63,65,67,68,70,72],'Am':[57,59,60,62,64,65,67,69],
+      'Gm':[55,57,58,60,62,63,65,67],'Fm':[53,55,56,58,60,61,63,65],
+      'Dm':[62,64,65,67,69,70,72,74],'Em':[64,66,67,69,71,72,74,76],
+      'Bbm':[58,60,61,63,65,66,68,70],'C Maj':[60,62,64,65,67,69,71,72]
+    };
+    const notes = scales[key] || scales['Cm'];
+    const tempo = Math.round(60000000 / parseInt(bpm));
+    const numBars = parseInt(bars) || 4;
+    const tpb = 480;
+    const header = [0x4D,0x54,0x68,0x64,0,0,0,6,0,0,0,1,...i16(tpb)];
+    const ev = [];
+    ev.push(0x00,0xFF,0x51,0x03,...i24(tempo));
+    const nc = numBars * 4;
+    for (let i = 0; i < nc; i++) {
+      const note = notes[Math.floor(Math.random()*notes.length)];
+      const vel  = 60 + Math.floor(Math.random()*40);
+      ev.push(0x00, 0x90, note, vel);
+      ev.push(...vl(tpb/2), 0x80, note, 0);
+      if (i < nc-1) ev.push(...vl(tpb/2));
+    }
+    ev.push(0x00,0xFF,0x2F,0x00);
+    const track = [0x4D,0x54,0x72,0x6B,...i32(ev.length),...ev];
+    const midi = new Uint8Array([...header,...track]);
+    return URL.createObjectURL(new Blob([midi],{type:'audio/midi'}));
+  }
+  function i16(v){return[(v>>8)&0xFF,v&0xFF];}
+  function i24(v){return[(v>>16)&0xFF,(v>>8)&0xFF,v&0xFF];}
+  function i32(v){return[(v>>24)&0xFF,(v>>16)&0xFF,(v>>8)&0xFF,v&0xFF];}
+  function vl(v){v=Math.round(v);if(v<128)return[v];if(v<16384)return[((v>>7)|0x80),v&0x7F];return[((v>>14)|0x80),((v>>7&0x7F)|0x80),v&0x7F];}
+
+  function renderHistory() {
+    const list = document.getElementById('historyList');
+    const wrap = document.getElementById('historyWrap');
+    if (!history.length){wrap.classList.remove('show');return;}
+    wrap.classList.add('show');
+    list.innerHTML = history.map((h,i) => `
+      <div class="hist-item">
+        <div class="hist-num">${String(i+1).padStart(2,'0')}</div>
+        <div class="hist-info">
+          <div class="hist-name">${h.name}</div>
+          <div class="hist-meta">${h.meta}</div>
+        </div>
+      </div>`).join('');
+  }
+</script>
+</body>
+</html>
